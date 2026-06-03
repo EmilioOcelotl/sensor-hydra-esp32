@@ -12,7 +12,7 @@ const char* AP_PASS  = "12345678";
 const int   UDP_PORT = 4210;
 
 #define LED_PIN   5
-#define LED_COUNT 3
+#define LED_COUNT 60 // O la cantidad de LEDs que tengas en tu tira
 
 Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 WiFiUDP udp;
