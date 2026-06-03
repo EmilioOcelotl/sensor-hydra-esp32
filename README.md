@@ -21,7 +21,8 @@ sensor-hydra-esp32/
 ├── esp32/
 │   ├── ESP32_A_emisor/       # ESP32 con sensor real (GPIO34)
 │   ├── ESP32_A_emulador/     # ESP32 sin sensor, genera datos simulados
-│   └── ESP32_B_receptor/     # ESP32 como AP + NeoPixel
+│   ├── ESP32_B_receptor/     # ESP32 como AP + NeoPixel
+│   └── ESP32_emulador_AP/    # 1 sola ESP32: AP + datos simulados (sin NeoPixel)
 ├── node/
 │   └── servidor.js           # Puente UDP → WebSocket
 ├── hydra/
@@ -40,10 +41,18 @@ sensor-hydra-esp32/
 4. Correr `node servidor.js` en la carpeta `node/`
 5. Abrir Hydra y pegar `hydra_presion.js`
 
-### Para pruebas sin sensor (emulador)
+### Para pruebas sin sensor — dos ESP32 (emulador)
 1. Flashear `ESP32_B_receptor` → levanta el AP WiFi
 2. Flashear `ESP32_A_emulador` → genera datos simulados y manda UDP
 3. Continuar igual desde el paso 3
+
+### Para pruebas sin sensor — una sola ESP32 (más simple)
+Solo para probar el envío de datos y la lectura en Hydra. No usa NeoPixel
+ni una segunda placa.
+1. Flashear `ESP32_emulador_AP` → levanta el AP WiFi **y** genera datos simulados
+2. Conectar computadora al WiFi `ESP32-AP`
+3. Correr `node servidor.js` en la carpeta `node/`
+4. Abrir Hydra y pegar `hydra_presion.js`
 
 ## Requisitos
 
