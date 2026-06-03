@@ -1,0 +1,72 @@
+# sensor-hydra-esp32
+
+Sistema de visualización en tiempo real: un sensor de presión conectado a una ESP32 controla colores en una tira NeoPixel y genera visuales en Hydra via WiFi UDP → WebSocket.
+
+## Arquitectura
+
+```
+ESP32-A (sensor) ──UDP──► ESP32-B (AP + NeoPixel)
+        │
+        └──UDP broadcast──► Computadora
+                                │
+                          Node.js (UDP → WebSocket)
+                                │
+                          Hydra en Chrome
+```
+
+## Estructura del repositorio
+
+```
+sensor-hydra-esp32/
+├── esp32/
+│   ├── ESP32_A_emisor/       # ESP32 con sensor real (GPIO34)
+│   ├── ESP32_A_emulador/     # ESP32 sin sensor, genera datos simulados
+│   └── ESP32_B_receptor/     # ESP32 como AP + NeoPixel
+├── node/
+│   └── servidor.js           # Puente UDP → WebSocket
+├── hydra/
+│   └── hydra_presion.js      # Sketch de Hydra
+├── docs/
+│   └── tutorial_mac.md       # Tutorial para alumnos Mac
+└── README.md
+```
+
+## Flujo de trabajo
+
+### Con sensor real
+1. Flashear `ESP32_B_receptor` → levanta el AP WiFi
+2. Flashear `ESP32_A_emisor` → lee sensor y manda UDP
+3. Conectar computadora al WiFi `ESP32-AP`
+4. Correr `node servidor.js` en la carpeta `node/`
+5. Abrir Hydra y pegar `hydra_presion.js`
+
+### Para pruebas sin sensor (emulador)
+1. Flashear `ESP32_B_receptor` → levanta el AP WiFi
+2. Flashear `ESP32_A_emulador` → genera datos simulados y manda UDP
+3. Continuar igual desde el paso 3
+
+## Requisitos
+
+### Hardware
+- 2× ESP32-WROOM-32D
+- Sensor de presión analógico (salida 0–3.3V) → GPIO34
+- Tira NeoPixel (3+ LEDs) → GPIO5
+- Cable USB con datos para cada ESP32
+
+### Software
+- Arduino IDE 2.x con board package ESP32 de Espressif
+- Librería Adafruit NeoPixel (Library Manager)
+- Node.js LTS
+- Google Chrome
+
+## Parámetros configurables
+
+| Parámetro | Archivo | Variable |
+|-----------|---------|----------|
+| Nombre red WiFi | ESP32_A_emisor / ESP32_A_emulador | `AP_SSID` |
+| Contraseña WiFi | ESP32_A_emisor / ESP32_A_emulador | `AP_PASS` |
+| Puerto UDP | todos los archivos | `UDP_PORT` |
+| Puerto WebSocket | servidor.js | `WS_PORT` |
+| Número de LEDs | ESP32_B_receptor | `LED_COUNT` |
+| Pin NeoPixel | ESP32_B_receptor | `LED_PIN` |
+| Pin sensor | ESP32_A_emisor | `SENSOR_PIN` |
