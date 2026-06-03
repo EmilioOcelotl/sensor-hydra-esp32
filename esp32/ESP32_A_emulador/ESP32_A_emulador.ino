@@ -4,7 +4,7 @@
 // Sustituye ESP32_A_emisor durante el desarrollo.
 
 #include <WiFi.h>
-#include <WiFiUDP.h>
+#include <WiFiUdp.h>
 #include <math.h>
 
 const char* AP_SSID      = "ESP32-AP";

@@ -28,11 +28,17 @@ sensor-hydra-esp32/
 ├── hydra/
 │   └── hydra_presion.js      # Sketch de Hydra
 ├── docs/
-│   └── tutorial_mac.md       # Tutorial para alumnos Mac
+│   └── tutorial.md           # Guía paso a paso (Mac/Linux/Windows)
 └── README.md
 ```
 
 ## Flujo de trabajo
+
+> Para la parte de la computadora (instalar Node, conectarse al WiFi, correr el
+> servidor y ejecutar Hydra) hay una guía detallada paso a paso en
+> [`docs/tutorial.md`](docs/tutorial.md), pensada para gente con poca
+> experiencia en la terminal. **Recuerda:** corre `npm install ws` dentro de
+> `node/` **con internet, antes** de conectarte al `ESP32-AP`.
 
 ### Con sensor real
 1. Flashear `ESP32_B_receptor` → levanta el AP WiFi
@@ -42,6 +48,9 @@ sensor-hydra-esp32/
 5. Abrir Hydra y pegar `hydra_presion.js`
 
 ### Para pruebas sin sensor — dos ESP32 (emulador)
+Úsalo cuando quieras probar el sistema completo **con NeoPixel** sin tener el
+sensor físico. Si solo quieres probar el envío de datos y Hydra, usa la opción
+de una sola ESP32 (más abajo).
 1. Flashear `ESP32_B_receptor` → levanta el AP WiFi
 2. Flashear `ESP32_A_emulador` → genera datos simulados y manda UDP
 3. Continuar igual desde el paso 3
@@ -72,10 +81,14 @@ ni una segunda placa.
 
 | Parámetro | Archivo | Variable |
 |-----------|---------|----------|
-| Nombre red WiFi | ESP32_A_emisor / ESP32_A_emulador | `AP_SSID` |
-| Contraseña WiFi | ESP32_A_emisor / ESP32_A_emulador | `AP_PASS` |
+| Nombre red WiFi | ESP32_A_emisor / ESP32_A_emulador / ESP32_B_receptor / ESP32_emulador_AP | `AP_SSID` |
+| Contraseña WiFi | ESP32_A_emisor / ESP32_A_emulador / ESP32_B_receptor / ESP32_emulador_AP | `AP_PASS` |
 | Puerto UDP | todos los archivos | `UDP_PORT` |
 | Puerto WebSocket | servidor.js | `WS_PORT` |
 | Número de LEDs | ESP32_B_receptor | `LED_COUNT` |
 | Pin NeoPixel | ESP32_B_receptor | `LED_PIN` |
 | Pin sensor | ESP32_A_emisor | `SENSOR_PIN` |
+
+## Créditos
+
+- [Hydra](https://hydra.ojack.xyz) — Olivia Jack

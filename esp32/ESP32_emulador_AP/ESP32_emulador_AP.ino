@@ -6,7 +6,7 @@
 // de datos y la lectura en Hydra.
 
 #include <WiFi.h>
-#include <WiFiUDP.h>
+#include <WiFiUdp.h>
 #include <math.h>
 
 const char* AP_SSID      = "ESP32-AP";

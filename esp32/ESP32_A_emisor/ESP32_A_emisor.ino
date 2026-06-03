@@ -3,7 +3,7 @@
 // por UDP a la ESP32-B (NeoPixel) y a las computadoras (broadcast).
 
 #include <WiFi.h>
-#include <WiFiUDP.h>
+#include <WiFiUdp.h>
 
 const char* AP_SSID      = "ESP32-AP";
 const char* AP_PASS      = "12345678";
