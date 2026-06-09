@@ -1,6 +1,18 @@
 // ESP32_B_receptor
 // Levanta un Access Point WiFi, recibe valores UDP del emisor
 // y los mapea a color (hue) en una tira NeoPixel.
+//
+// Ademas actua como HUB UNICAST hacia las computadoras (camino 2):
+//   - El emisor le manda los valores por unicast (igual que antes).
+//   - Las computadoras (node) se anuncian con un "HELLO" y aqui guardamos su IP.
+//   - Cada valor recibido del emisor se REENVIA por unicast a cada computadora.
+//
+// Por que unicast y no broadcast: un softAP entrega los frames broadcast
+// best-effort (atados al beacon DTIM) y el power-save de WiFi de macOS se los
+// come, asi que los datos no llegan a la Mac aunque este en la subred. El
+// unicast si se entrega confiable (el AP lo bufferiza segun el power-save del
+// cliente). No hay que conocer ni hardcodear la IP: se aprende del HELLO.
+//
 // Requiere libreria: Adafruit NeoPixel (Library Manager)
 
 #include <WiFi.h>
@@ -14,9 +26,17 @@ const int   UDP_PORT = 4210;
 #define LED_PIN   5
 #define LED_COUNT 60 // O la cantidad de LEDs que tengas en tu tira
 
+const int   MAX_CLIENTES = 8;
+const unsigned long CLIENTE_TTL = 15000; // ms sin saludar antes de olvidar a un cliente
+
 Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 WiFiUDP udp;
 char packetBuffer[64];
+
+// Computadoras que se han anunciado con HELLO (IP + ultima vez que saludaron).
+IPAddress     clienteIP[MAX_CLIENTES];
+unsigned long clienteVisto[MAX_CLIENTES];
+int           numClientes = 0;
 
 // Convierte HSV a color NeoPixel
 // h: 0-360, s: 0-255, v: 0-255
@@ -38,6 +58,53 @@ uint32_t hsvToColor(int h, uint8_t s, uint8_t v) {
   return strip.Color(r, g, b);
 }
 
+// Registra (o refresca) una computadora que mando HELLO.
+void registrarCliente(IPAddress ip) {
+  unsigned long ahora = millis();
+  for (int i = 0; i < numClientes; i++) {
+    if (clienteIP[i] == ip) {
+      clienteVisto[i] = ahora;
+      return;
+    }
+  }
+  if (numClientes < MAX_CLIENTES) {
+    clienteIP[numClientes]    = ip;
+    clienteVisto[numClientes] = ahora;
+    numClientes++;
+    Serial.print("[REG] Computadora nueva: ");
+    Serial.print(ip);
+    Serial.print("  (total: ");
+    Serial.print(numClientes);
+    Serial.println(")");
+  }
+}
+
+// Olvida computadoras que llevan mucho sin saludar.
+void purgarClientes() {
+  unsigned long ahora = millis();
+  int n = 0;
+  for (int i = 0; i < numClientes; i++) {
+    if (ahora - clienteVisto[i] <= CLIENTE_TTL) {
+      clienteIP[n]    = clienteIP[i];
+      clienteVisto[n] = clienteVisto[i];
+      n++;
+    } else {
+      Serial.print("[REG] Computadora expirada: ");
+      Serial.println(clienteIP[i]);
+    }
+  }
+  numClientes = n;
+}
+
+// Reenvia un valor (texto) por unicast a cada computadora registrada.
+void reenviarAClientes(const char* msg, int len) {
+  for (int i = 0; i < numClientes; i++) {
+    udp.beginPacket(clienteIP[i], UDP_PORT);
+    udp.write((const uint8_t*)msg, len);
+    udp.endPacket();
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 
@@ -50,7 +117,7 @@ void setup() {
   Serial.println(WiFi.softAPIP());
 
   udp.begin(UDP_PORT);
-  Serial.println("Escuchando UDP...");
+  Serial.println("Escuchando UDP... (relay unicast hacia computadoras activo)");
 }
 
 void loop() {
@@ -59,16 +126,33 @@ void loop() {
     int len = udp.read(packetBuffer, sizeof(packetBuffer) - 1);
     packetBuffer[len] = '\0';
 
-    int valor = atoi(packetBuffer); // 0-1023
-    Serial.print("Recibido: ");
-    Serial.println(valor);
+    // Distinguir por contenido:
+    //  - Un saludo (no empieza con digito) => registrar a esa computadora.
+    //  - Un valor numerico del emisor       => pintar NeoPixel y reenviar.
+    char primero = packetBuffer[0];
+    bool esNumero = (primero >= '0' && primero <= '9');
 
-    int hue = map(valor, 0, 1023, 0, 360);
-    uint32_t color = hsvToColor(hue, 255, 255);
+    if (!esNumero) {
+      registrarCliente(udp.remoteIP()); // p.ej. "HELLO" de node
+    } else {
+      int valor = atoi(packetBuffer); // 0-1023
+      Serial.print("Recibido: ");
+      Serial.print(valor);
+      Serial.print("  -> reenviando a ");
+      Serial.print(numClientes);
+      Serial.println(" computadora(s)");
 
-    for (int i = 0; i < LED_COUNT; i++) {
-      strip.setPixelColor(i, color);
+      int hue = map(valor, 0, 1023, 0, 360);
+      uint32_t color = hsvToColor(hue, 255, 255);
+      for (int i = 0; i < LED_COUNT; i++) {
+        strip.setPixelColor(i, color);
+      }
+      strip.show();
+
+      // Reenvio unicast a las computadoras (lo que la Mac si recibe).
+      reenviarAClientes(packetBuffer, len);
     }
-    strip.show();
   }
+
+  purgarClientes();
 }
