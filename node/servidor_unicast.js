@@ -17,6 +17,7 @@
 //   -> Mira las lineas con OK / SIN DATOS y reportalas.
 
 const dgram = require('dgram');
+const os = require('os');
 const { WebSocketServer } = require('ws');
 
 const UDP_PORT  = 4210;
@@ -29,6 +30,38 @@ const WATCHDOG_CHECK   = 2000; // cada cuanto revisa el watchdog
 
 let ultimoDato = 0;     // timestamp del ultimo dato REAL recibido
 let totalRecibidos = 0; // contador de paquetes de datos
+
+// Preflight: confirmar que esta computadora esta conectada al WiFi del ESP32.
+// El AP reparte IPs 192.168.4.x; si no tenemos una, NO estamos en su red y el
+// HELLO nunca llegara al receptor (causa #1 de "SIN DATOS" para quien no es
+// tecnico). Lo detectamos y lo decimos en lenguaje claro.
+function ipEnRedAP() {
+  const ifaces = os.networkInterfaces();
+  for (const nombre of Object.keys(ifaces)) {
+    for (const dir of ifaces[nombre] || []) {
+      if (dir.family === 'IPv4' && !dir.internal &&
+          dir.address.startsWith('192.168.4.')) {
+        return dir.address;
+      }
+    }
+  }
+  return null;
+}
+
+const miIP = ipEnRedAP();
+if (miIP) {
+  console.log(`✅ Conectada al WiFi del ESP32 (mi IP: ${miIP}).`);
+} else {
+  console.log('────────────────────────────────────────────────────────');
+  console.log('⚠️  NO pareces estar conectada al WiFi "ESP32-AP".');
+  console.log('   (no encontre una IP 192.168.4.x en esta computadora)');
+  console.log('   1) Arriba a la derecha, abre el WiFi y conectate a "ESP32-AP".');
+  console.log('   2) Contrasena: 12345678');
+  console.log('   3) Vuelve a correr:  node servidor_unicast.js');
+  console.log('   (Es normal que macOS diga "sin acceso a Internet": el ESP32');
+  console.log('    no da internet, solo los datos. Quedate conectada igual.)');
+  console.log('────────────────────────────────────────────────────────');
+}
 
 // Servidor WebSocket para Hydra
 const wss = new WebSocketServer({ port: WS_PORT });
@@ -83,7 +116,9 @@ function watchdog() {
     if (ultimoDato === 0) {
       console.log('… SIN DATOS todavia. Saludando al ESP32, esperando respuesta unicast.');
       console.log('   Si esto persiste >10s: 1) confirma WiFi ESP32-AP conectado,');
-      console.log('   2) acepta el permiso de "Red local", 3) revisa que el ESP32 emita.');
+      console.log('   2) acepta el permiso de "Red local", 3) revisa que el ESP32 emita');
+      console.log('   (las tiras LED deben reaccionar), 4) si todo lo demas esta bien,');
+      console.log('   el receptor quiza no tiene el firmware con relay unicast.');
     } else {
       const ms = Date.now() - ultimoDato;
       if (ms > WATCHDOG_TIMEOUT) {

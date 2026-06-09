@@ -1,4 +1,5 @@
 node/node_modules/
 node/package-lock.json
 node/package.json
+capturas
 .DS_Store

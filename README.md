@@ -22,13 +22,17 @@ sensor-hydra-esp32/
 │   ├── ESP32_A_emisor/       # ESP32 con sensor real (GPIO34)
 │   ├── ESP32_A_emulador/     # ESP32 sin sensor, genera datos simulados
 │   ├── ESP32_B_receptor/     # ESP32 como AP + NeoPixel
-│   └── ESP32_emulador_AP/    # 1 sola ESP32: AP + datos simulados (sin NeoPixel)
+│   ├── ESP32_emulador_AP/    # 1 sola ESP32: AP + datos simulados (sin NeoPixel)
+│   └── ESP32_emulador_serial/# 1 sola ESP32 sin WiFi: datos simulados por USB serial
 ├── node/
 │   └── servidor.js           # Puente UDP → WebSocket
 ├── hydra/
 │   └── hydra_presion.js      # Sketch de Hydra
 ├── docs/
-│   └── tutorial.md           # Guía paso a paso (Mac/Linux/Windows)
+│   ├── tutorial.md           # Guía paso a paso (Mac/Linux/Windows)
+│   ├── guia_remota_mac.md    # Guía corta para operar la Mac en remoto (unicast)
+│   ├── servidor_unicast.md   # Camino unicast por WiFi (recomendado para macOS)
+│   └── servidor_serial.md    # Camino alterno por cable USB
 └── README.md
 ```
 

@@ -79,6 +79,31 @@ mismo `ws://localhost:8080`, no cambia nada del lado de Hydra).
 - `… SIN DATOS todavia por serial` → revisa que el emisor esté encendido y que el
   NeoPixel reaccione; confirma que es el receptor el que está conectado por USB.
 
+## Prueba AISLADA del tramo serial (para encontrar el problema)
+
+Si en una prueba **a distancia** el servidor serial no recibió datos, recuerda
+que este modo **solo** elimina el tramo WiFi receptor→computadora. El tramo WiFi
+**emisor→receptor sigue ahí**: si ese enlace falla por distancia, el receptor
+nunca imprime `Recibido:` y el serial no tiene nada que reenviar.
+
+Para descartar el WiFi y probar **solo** `serial → WebSocket → Hydra`, usa el
+sketch `esp32/ESP32_emulador_serial/`. Es una sola ESP32, **sin WiFi**, que
+genera la onda senoidal y la imprime por USB con el mismo formato que el
+receptor.
+
+```bash
+# 1) Flashea ESP32_emulador_serial en UNA ESP32 y conéctala por USB.
+# 2) Cierra el Monitor Serie de Arduino (libera el puerto).
+cd node
+node servidor_serial.js
+# 3) Abre Hydra con hydra/hydra_presion.js
+```
+
+- **Hydra reacciona** → el tramo serial→WS→Hydra está sano; el fallo de la
+  prueba a distancia está en el WiFi (emisor→receptor) o en el driver USB.
+- **Hydra no reacciona** → el problema está en este tramo (driver/puerto/parseo
+  /Hydra), no en el WiFi.
+
 ## Prueba de humo sin node (opcional, para descartar driver/puerto)
 
 Antes de correr node, puedes confirmar el camino con el monitor serie del sistema:
